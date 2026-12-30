@@ -25,6 +25,7 @@ window.onGoogleLibraryLoad = function(){
   google.accounts.id.renderButton($("google-signin"),{theme:"outline",size:"large",shape:"rectangular",text:"signin_with",width:260});
   status.textContent="Sign in with the one authorised Google account.";
 };
+if(window.google?.accounts?.id) window.onGoogleLibraryLoad();
 window.handleGoogleCredential = async function(response){
   if(!API_BASE){$("login-status").textContent="The secure publishing service has not been configured yet. No sign-in will be accepted until it is connected.";return}
   if(!response?.credential){$("login-status").textContent="Google did not return a valid sign-in. Please try again.";return}
