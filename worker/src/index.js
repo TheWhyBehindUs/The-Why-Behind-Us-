@@ -22,11 +22,13 @@ function safePublication(row, includeBody = false) {
   return result;
 }
 
-async function getJwks(issuer) {
+async function getGoogleJwks() {
   const now = Date.now();
   if (jwksCache && jwksCacheUntil > now) return jwksCache;
-  const response = await fetch(issuer + "/cdn-cgi/access/certs", { headers: { accept: "application/json" } });
-  if (!response.ok) throw new Error("Could not load Access signing keys");
+  const response = await fetch("https://www.googleapis.com/oauth2/v3/certs", {
+    headers: { accept: "application/json" }
+  });
+  if (!response.ok) throw new Error("Could not load Google signing keys");
   jwksCache = await response.json();
   jwksCacheUntil = now + 5 * 60 * 1000;
   return jwksCache;
@@ -39,24 +41,25 @@ function decodeBase64Url(value) {
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
-async function verifyAccessToken(request, env) {
-  const token = request.headers.get("cf-access-jwt-assertion");
-  if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD || !env.EDITOR_EMAIL) return false;
+async function verifyGoogleCredential(request, env) {
+  const authorization = request.headers.get("authorization") || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!token || !env.GOOGLE_CLIENT_ID || !env.EDITOR_EMAIL) return false;
 
   try {
     const parts = token.split(".");
     if (parts.length !== 3) return false;
     const header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
     const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
-    const issuer = env.ACCESS_TEAM_DOMAIN.replace(/\/$/, "");
     const now = Math.floor(Date.now() / 1000);
+    const validIssuer = claims.iss === "accounts.google.com" || claims.iss === "https://accounts.google.com";
 
-    if (header.alg !== "RS256" || claims.iss !== issuer || claims.exp <= now ||
-        (claims.nbf && claims.nbf > now) || claims.email?.toLowerCase() !== env.EDITOR_EMAIL.toLowerCase()) return false;
-    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (!audiences.includes(env.ACCESS_AUD)) return false;
+    if (header.alg !== "RS256" || !validIssuer || claims.aud !== env.GOOGLE_CLIENT_ID ||
+        claims.exp <= now || (claims.nbf && claims.nbf > now) ||
+        claims.email_verified !== true ||
+        claims.email?.toLowerCase() !== env.EDITOR_EMAIL.toLowerCase()) return false;
 
-    const jwks = await getJwks(issuer);
+    const jwks = await getGoogleJwks();
     const jwk = jwks.keys?.find(key => key.kid === header.kid && key.kty === "RSA");
     if (!jwk) return false;
     const publicKey = await crypto.subtle.importKey("jwk", jwk, {
@@ -70,13 +73,13 @@ async function verifyAccessToken(request, env) {
 }
 
 async function requireEditor(request, env) {
-  return await verifyAccessToken(request, env);
+  return await verifyGoogleCredential(request, env);
 }
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("origin");
   const allowed = env.PUBLIC_SITE_ORIGIN;
-  const headers = { "access-control-allow-methods": "GET, POST, PATCH, OPTIONS", "access-control-allow-headers": "content-type, cf-access-jwt-assertion" };
+  const headers = { "access-control-allow-methods": "GET, POST, PATCH, OPTIONS", "access-control-allow-headers": "content-type, authorization" };
   if (origin && allowed && origin === allowed) headers["access-control-allow-origin"] = allowed;
   headers["vary"] = "Origin";
   return headers;
