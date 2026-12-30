@@ -1,6 +1,6 @@
 # Editorial API (guardian-managed deployment)
 
-This Worker is the first backend layer for the TWBU editorial dashboard. It is not live until the Cloudflare resources and access policies below are configured.
+This Worker is the first backend layer for the TWBU editorial dashboard. The Google sign-in interface and API token verification are implemented in this branch, but the service is not live until the guardian-managed Google OAuth and Cloudflare configuration is completed.
 
 ## Resources required
 
@@ -47,4 +47,4 @@ PDF uploads are temporarily postponed; the first release supports web articles o
 
 ## Current limitations
 
-The dashboard UI is not yet wired to these endpoints. PDF uploads are stored in R2 but the UI flow for attaching them to a publication is still to be implemented. Rich-text editing, live public-site rendering, PDF viewing/download, and deployment verification remain future steps. Paper 001 and the existing public site files have not been changed.
+The dashboard UI now sends Google ID tokens to the protected admin endpoints. PDF uploads, live public-site rendering, PDF viewing/download, and deployment verification remain future steps. The editor currently uses a textarea with basic Markdown controls, not a full rich-text editor. Paper 001 and the existing public site files have not been changed.
