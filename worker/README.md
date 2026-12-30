@@ -6,7 +6,7 @@ This Worker is the first backend layer for the TWBU editorial dashboard. It is n
 
 - Cloudflare Worker: `twbu-editorial-api`
 - D1 database: `twbu-publications`, initial migration in `migrations/0001_initial.sql`
-- Cloudflare Access application and policy for the admin dashboard and API
+- Google OAuth 2.0 Web application client ID (guardian-managed Google Cloud setup)
 
 Cloudflare account creation, deployment and billing must be handled by a parent/guardian.
 
@@ -19,19 +19,20 @@ Bindings:
 
 Settings:
 - `PUBLIC_SITE_ORIGIN`: exact public site origin, with no trailing slash
-- `ACCESS_TEAM_DOMAIN`: Cloudflare Access team issuer, e.g. `https://your-team.cloudflareaccess.com`
-- `ACCESS_AUD`: audience tag for the protected API Access application
-- `EDITOR_EMAIL`: the single authorised editor email
+- `GOOGLE_CLIENT_ID`: OAuth 2.0 Web application client ID
+- `EDITOR_EMAIL`: the one authorised Google account email
 
 Keep account-specific values and credentials out of Git. Configure sensitive values as Worker secrets where supported.
 
-## Access policy
+## Authentication
 
-Create an Access application for the admin dashboard path and a protected application for the API hostname/path. Allow only the one editor email. No public registration or broad email-domain rule.
+Create a Google OAuth 2.0 Web application client in the guardian-managed Google Cloud project. Add the exact deployed Pages origin (for example, `https://the-why-behind-us.pages.dev`) as an authorised JavaScript origin. No redirect URI is needed for the Google Identity Services ID-token button flow.
 
-The Worker independently verifies the Cloudflare Access JWT signature, issuer, audience, expiry and exact editor email on every `/api/admin/*` request. Do not replace this check with a client-side password or a hidden dashboard link.
+Set the same client ID in `admin/config.js` as `window.TWBU_GOOGLE_CLIENT_ID` and in the Worker as `GOOGLE_CLIENT_ID`. Set `window.TWBU_API_BASE` in `admin/config.js` to the deployed Worker origin. Set `EDITOR_EMAIL` in the Worker to the one authorised Google account.
 
-The static `/admin/` page is currently only an interface. It is not private until the Access application is configured to protect that path. The API is not usable until its protected hostname, bindings and environment values are configured.
+The browser sends Google's signed ID token as a bearer token. The Worker independently verifies its Google signature, issuer, audience, expiry, verified-email claim and exact email match on every `/api/admin/*` request. The token is held in page memory only and is not written to local storage. The public homepage has no login prompt; the sign-in screen exists only at `/admin/`.
+
+Do not deploy or expose the admin API until the Google OAuth client, Worker settings, D1 binding and CORS origin are configured. Account setup and deployment must be handled by a parent/guardian.
 
 ## API foundation
 
