@@ -6,7 +6,6 @@ This Worker is the first backend layer for the TWBU editorial dashboard. It is n
 
 - Cloudflare Worker: `twbu-editorial-api`
 - D1 database: `twbu-publications`, initial migration in `migrations/0001_initial.sql`
-- R2 bucket: `twbu-publication-files`
 - Cloudflare Access application and policy for the admin dashboard and API
 
 Cloudflare account creation, deployment and billing must be handled by a parent/guardian.
@@ -17,7 +16,6 @@ Copy `wrangler.toml.example` to `wrangler.toml` in the guardian-managed deployme
 
 Bindings:
 - `DB`: D1 database
-- `PUBLICATION_FILES`: R2 bucket
 
 Settings:
 - `PUBLIC_SITE_ORIGIN`: exact public site origin, with no trailing slash
@@ -41,11 +39,10 @@ The static `/admin/` page is currently only an interface. It is not private unti
 - `GET /api/admin/publications`
 - `POST /api/admin/publications` creates a draft
 - `PATCH /api/admin/publications/:id` edits a publication and changes its status
-- `POST /api/admin/uploads/pdf` accepts a PDF up to 20 MB and stores it in R2
 - `GET /api/publications` lists published publication metadata
 - `GET /api/publications/:slug` returns a published article
 
-The public PDF viewing/download route is intentionally not included yet; that is reserved for the final website integration stage.
+PDF uploads are temporarily postponed; the first release supports web articles only.
 
 ## Current limitations
 
