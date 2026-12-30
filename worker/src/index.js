@@ -15,7 +15,7 @@ function safePublication(row, includeBody = false) {
   if (!row) return null;
   const result = {
     id: row.id, slug: row.slug, title: row.title, deck: row.deck,
-    category: row.category_name, format: row.format, status: row.status,
+    categoryId: row.category_id, category: row.category_name, format: row.format, status: row.status,
     publishedAt: row.published_at, createdAt: row.created_at, updatedAt: row.updated_at,
     hasPdf: Boolean(row.pdf_key)
   };
@@ -144,14 +144,16 @@ async function handleAdmin(request, env, url) {
     const categoryId = input.categoryId === undefined ? existing.category_id : String(input.categoryId);
     const format = input.format === undefined ? existing.format : (input.format === "pdf" ? "pdf" : "article");
     const status = input.status === undefined ? existing.status : String(input.status);
+    const pdfKey = input.pdfKey === undefined ? existing.pdf_key : (String(input.pdfKey || "") || null);
     if (!title || title.length > 180) return json({ error: "A title of 1–180 characters is required." }, 400);
     if (!["draft", "published", "unpublished"].includes(status)) return json({ error: "Invalid publication status." }, 400);
+    if (pdfKey && (!pdfKey.startsWith("publications/") || !pdfKey.endsWith(".pdf") || !await env.PUBLICATION_FILES.head(pdfKey))) return json({ error: "The PDF upload could not be verified." }, 400);
     const category = await db.prepare("SELECT id FROM categories WHERE id = ?").bind(categoryId).first();
     if (!category) return json({ error: "Choose a valid category." }, 400);
     const publishedAt = status === "published" ? (existing.published_at || new Date().toISOString()) : existing.published_at;
     await db.prepare(
-      "UPDATE publications SET title=?, deck=?, body=?, category_id=?, format=?, status=?, published_at=?, updated_at=datetime('now') WHERE id=?"
-    ).bind(title, deck, body, categoryId, format, status, publishedAt, existing.id).run();
+      "UPDATE publications SET title=?, deck=?, body=?, category_id=?, format=?, status=?, pdf_key=?, published_at=?, updated_at=datetime('now') WHERE id=?"
+    ).bind(title, deck, body, categoryId, format, status, pdfKey, publishedAt, existing.id).run();
     return json({ publication: safePublication(await getPublication(db, "id", existing.id), true) });
   }
 
