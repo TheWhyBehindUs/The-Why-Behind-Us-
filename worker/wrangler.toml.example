@@ -1,0 +1,24 @@
+name = "twbu-editorial-api"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+
+# Copy this file to wrangler.toml only in the guardian-managed Cloudflare setup.
+# Never commit account IDs, secrets, or private credentials.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "twbu-publications"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "."
+
+[[r2_buckets]]
+binding = "PUBLICATION_FILES"
+bucket_name = "twbu-publication-files"
+
+[vars]
+# Exact public Pages origin, without a trailing slash.
+PUBLIC_SITE_ORIGIN = "https://the-why-behind-us.pages.dev"
+# Set these as Worker secrets/vars during guardian-managed setup.
+# ACCESS_TEAM_DOMAIN = "https://your-team.cloudflareaccess.com"
+# ACCESS_AUD = "your-access-application-audience-tag"
+# EDITOR_EMAIL = "the-authorised-editor-email"
