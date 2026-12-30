@@ -14,7 +14,6 @@ migrations_dir = "migrations"
 [vars]
 # Exact public Pages origin, without a trailing slash.
 PUBLIC_SITE_ORIGIN = "https://the-why-behind-us.pages.dev"
-# Set these as Worker secrets/vars during guardian-managed setup.
-# ACCESS_TEAM_DOMAIN = "https://your-team.cloudflareaccess.com"
-# ACCESS_AUD = "your-access-application-audience-tag"
+# Set these as Worker vars during guardian-managed setup.
+# GOOGLE_CLIENT_ID = "your-google-oauth-web-client-id"
 # EDITOR_EMAIL = "the-authorised-editor-email"
