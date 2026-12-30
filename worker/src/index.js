@@ -17,7 +17,6 @@ function safePublication(row, includeBody = false) {
     id: row.id, slug: row.slug, title: row.title, deck: row.deck,
     categoryId: row.category_id, category: row.category_name, format: row.format, status: row.status,
     publishedAt: row.published_at, createdAt: row.created_at, updatedAt: row.updated_at,
-    hasPdf: Boolean(row.pdf_key)
   };
   if (includeBody) result.body = row.body;
   return result;
@@ -116,7 +115,7 @@ async function handleAdmin(request, env, url) {
     const deck = String(input.deck || "").trim();
     const body = String(input.body || "");
     const categoryId = String(input.categoryId || "");
-    const format = input.format === "pdf" ? "pdf" : "article";
+    const format = "article";
     if (!title || title.length > 180) return json({ error: "A title of 1–180 characters is required." }, 400);
     const category = await db.prepare("SELECT id FROM categories WHERE id = ?").bind(categoryId).first();
     if (!category) return json({ error: "Choose a valid category." }, 400);
@@ -144,32 +143,16 @@ async function handleAdmin(request, env, url) {
     const categoryId = input.categoryId === undefined ? existing.category_id : String(input.categoryId);
     const format = input.format === undefined ? existing.format : (input.format === "pdf" ? "pdf" : "article");
     const status = input.status === undefined ? existing.status : String(input.status);
-    const pdfKey = input.pdfKey === undefined ? existing.pdf_key : (String(input.pdfKey || "") || null);
+
     if (!title || title.length > 180) return json({ error: "A title of 1–180 characters is required." }, 400);
     if (!["draft", "published", "unpublished"].includes(status)) return json({ error: "Invalid publication status." }, 400);
-    if (pdfKey && (!pdfKey.startsWith("publications/") || !pdfKey.endsWith(".pdf") || !await env.PUBLICATION_FILES.head(pdfKey))) return json({ error: "The PDF upload could not be verified." }, 400);
     const category = await db.prepare("SELECT id FROM categories WHERE id = ?").bind(categoryId).first();
     if (!category) return json({ error: "Choose a valid category." }, 400);
     const publishedAt = status === "published" ? (existing.published_at || new Date().toISOString()) : existing.published_at;
     await db.prepare(
-      "UPDATE publications SET title=?, deck=?, body=?, category_id=?, format=?, status=?, pdf_key=?, published_at=?, updated_at=datetime('now') WHERE id=?"
-    ).bind(title, deck, body, categoryId, format, status, pdfKey, publishedAt, existing.id).run();
+      "UPDATE publications SET title=?, deck=?, body=?, category_id=?, format='article', status=?, published_at=?, updated_at=datetime('now') WHERE id=?"
+    ).bind(title, deck, body, categoryId, status, publishedAt, existing.id).run();
     return json({ publication: safePublication(await getPublication(db, "id", existing.id), true) });
-  }
-
-  if (request.method === "POST" && url.pathname === "/api/admin/uploads/pdf") {
-    const form = await request.formData();
-    const file = form.get("file");
-    if (!(file instanceof File) || file.size < 5 || file.size > 20 * 1024 * 1024) {
-      return json({ error: "Choose a PDF smaller than 20 MB." }, 400);
-    }
-    const bytes = new Uint8Array(await file.slice(0, 5).arrayBuffer());
-    if (new TextDecoder().decode(bytes) !== "%PDF-") return json({ error: "The uploaded file is not a valid PDF." }, 400);
-    const key = "publications/" + crypto.randomUUID() + ".pdf";
-    await env.PUBLICATION_FILES.put(key, file.stream(), {
-      httpMetadata: { contentType: "application/pdf", contentDisposition: "inline" }
-    });
-    return json({ key, filename: file.name, size: file.size }, 201);
   }
 
   return json({ error: "Not found" }, 404);
