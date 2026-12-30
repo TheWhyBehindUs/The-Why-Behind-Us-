@@ -11,10 +11,6 @@ database_name = "twbu-publications"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
-[[r2_buckets]]
-binding = "PUBLICATION_FILES"
-bucket_name = "twbu-publication-files"
-
 [vars]
 # Exact public Pages origin, without a trailing slash.
 PUBLIC_SITE_ORIGIN = "https://the-why-behind-us.pages.dev"
