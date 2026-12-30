@@ -25,7 +25,6 @@ window.onGoogleLibraryLoad = function(){
   google.accounts.id.renderButton($("google-signin"),{theme:"outline",size:"large",shape:"rectangular",text:"signin_with",width:260});
   status.textContent="Sign in with the one authorised Google account.";
 };
-if(window.google?.accounts?.id) window.onGoogleLibraryLoad();
 window.handleGoogleCredential = async function(response){
   if(!API_BASE){$("login-status").textContent="The secure publishing service has not been configured yet. No sign-in will be accepted until it is connected.";return}
   if(!response?.credential){$("login-status").textContent="Google did not return a valid sign-in. Please try again.";return}
@@ -41,6 +40,7 @@ window.handleGoogleCredential = async function(response){
     $("login-status").textContent=error.message==="Unauthorised"?"This Google account is not authorised for the Editorial Desk.":"The secure publishing service is not connected yet. Please try again after setup.";
   }
 };
+if(window.google?.accounts?.id) window.onGoogleLibraryLoad();
 function showView(name){Object.entries(views).forEach(([key,el])=>el.classList.toggle("hidden",key!==name));document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",name==="library"));$("crumb").textContent=name==="editor"?"Publication editor":"Publications";window.scrollTo({top:0,behavior:"smooth"})}
 function resetEditor(){ $("publication-form").reset();$("publication-id").value="";$("editor-heading").textContent="New publication";$("status-pill").textContent="DRAFT";$("unpublish-button").hidden=true;currentStatus="draft";updateWordCount() }
 function openNew(){resetEditor();showView("editor")}
