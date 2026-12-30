@@ -16,7 +16,28 @@ function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":
 function renderList(){ $("total-count").textContent=publications.length;$("draft-count").textContent=publications.filter(p=>p.status==="draft").length;$("published-count").textContent=publications.filter(p=>p.status==="published").length;const list=$("publication-list");if(!publications.length){list.innerHTML='<div class="empty-state"><div class="empty-icon">▤</div><h3>No publications yet</h3><p>Create your first draft to begin building the library.</p></div>';return}list.innerHTML=publications.map(p=>'<article class="publication-row"><div><h3>'+escapeHtml(p.title)+'</h3><div class="publication-meta">'+escapeHtml(p.category)+' · '+escapeHtml(p.format)+' · <span class="state-tag">'+escapeHtml(p.status)+'</span></div></div><div class="publication-actions"><button data-edit="'+escapeHtml(p.id)+'">Edit</button></div></article>').join("");list.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editPublication(b.dataset.edit)))}
 async function loadPublications(){try{const data=await api("/api/admin/publications");publications=data.publications||[];renderList()}catch(error){$("publication-list").innerHTML='<div class="empty-state"><div class="empty-icon">◌</div><h3>Publishing service not connected yet</h3><p>'+escapeHtml(error.message)+'. The visual dashboard can still be previewed; live data requires Cloudflare setup.</p></div>';notify("API connection pending: "+error.message,true)}}
 async function editPublication(id){const p=publications.find(item=>item.id===id);if(!p)return;resetEditor();$("publication-id").value=p.id;$("title").value=p.title;$("deck").value=p.deck||"";$("body").value=p.body||"";$("category").value=p.categoryId||"";currentStatus=p.status;$("status-pill").textContent=p.status.toUpperCase();$("editor-heading").textContent="Edit publication";$("unpublish-button").hidden=p.status!=="published";updateWordCount();showView("editor")}
-async function savePublication(status){const title=$("title").value.trim();if(!title){notify("Please add a title first.",true);$("title").focus();return}if(!$("category").value){notify("Please choose a category.",true);return}const save=$("save-button"),publish=$("publish-button");save.disabled=publish.disabled=true;try{const payload={title,deck:$("deck").value,body:$("body").value,categoryId:$("category").value};const id=$("publication-id").value;let result;if(id){result=await api("/api/admin/publications/"+id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({...payload,status})})}else{result=await api("/api/admin/publications",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});$("publication-id").value=result.publication.id;if(status!=="draft")result=await api("/api/admin/publications/"+result.publication.id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status})})})})}notify(status==="published"?"Publication published.":"Draft saved.");await loadPublications();showView("library")}catch(error){notify(error.message,true)}finally{save.disabled=publish.disabled=false}}
+async function savePublication(status){
+  const title=$("title").value.trim();
+  if(!title){notify("Please add a title first.",true);$("title").focus();return}
+  if(!$("category").value){notify("Please choose a category.",true);return}
+  const save=$("save-button"),publish=$("publish-button");
+  save.disabled=publish.disabled=true;
+  try{
+    const payload={title,deck:$("deck").value,body:$("body").value,categoryId:$("category").value};
+    const id=$("publication-id").value;
+    if(id){
+      await api("/api/admin/publications/"+id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({...payload,status})});
+    }else{
+      const result=await api("/api/admin/publications",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+      $("publication-id").value=result.publication.id;
+      if(status!=="draft") await api("/api/admin/publications/"+result.publication.id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status})});
+    }
+    notify(status==="published"?"Publication published.":"Draft saved.");
+    await loadPublications();
+    showView("library");
+  }catch(error){notify(error.message,true)}
+  finally{save.disabled=publish.disabled=false}
+}
 document.querySelectorAll("[data-new]").forEach(b=>b.addEventListener("click",openNew));
 $("refresh").addEventListener("click",()=>loadPublications());
 $("body").addEventListener("input",updateWordCount);
