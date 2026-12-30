@@ -1,12 +1,44 @@
-// Set this to the deployed Worker API origin when the guardian-managed Cloudflare setup is ready.
+// Public Google OAuth client ID and Worker origin are configured during guardian-managed setup.
 const API_BASE = window.TWBU_API_BASE || "";
+const GOOGLE_CLIENT_ID = window.TWBU_GOOGLE_CLIENT_ID || "";
+let googleIdToken = "";
 const views={library:document.getElementById("library-view"),editor:document.getElementById("editor-view")};
 const $=id=>document.getElementById(id);
 let publications=[];
 let currentStatus="draft";
 
 function notify(message,isError=false){const n=$("notice");n.textContent=message;n.hidden=false;n.classList.toggle("error",isError);window.clearTimeout(notify.timer);notify.timer=window.setTimeout(()=>n.hidden=true,6500)}
-async function api(path,options={}){const response=await fetch(API_BASE+path,{credentials:"include",...options});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||("Request failed ("+response.status+")"));return data}
+async function api(path,options={}){
+  const headers = new Headers(options.headers || {});
+  if (googleIdToken) headers.set("Authorization","Bearer "+googleIdToken);
+  const response=await fetch(API_BASE+path,{...options,headers,credentials:"omit"});
+  let data={};try{data=await response.json()}catch{}
+  if(response.status===401 && googleIdToken){googleIdToken="";$("admin-app").classList.add("hidden");$("login-screen").classList.remove("hidden");$("login-status").textContent="Your sign-in needs to be renewed. Please sign in again."}
+  if(!response.ok)throw new Error(data.error||("Request failed ("+response.status+")"));
+  return data
+}
+window.onGoogleLibraryLoad = function(){
+  const status=$("login-status");
+  if(!GOOGLE_CLIENT_ID){status.textContent="Google sign-in is not configured yet. The dashboard setup is still in progress.";return}
+  if(!window.google?.accounts?.id){status.textContent="Google sign-in could not load. Please refresh this page.";return}
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleGoogleCredential,auto_select:false});
+  google.accounts.id.renderButton($("google-signin"),{theme:"outline",size:"large",shape:"rectangular",text:"signin_with",width:260});
+  status.textContent="Sign in with the one authorised Google account.";
+};
+window.handleGoogleCredential = async function(response){
+  if(!response?.credential){$("login-status").textContent="Google did not return a valid sign-in. Please try again.";return}
+  googleIdToken=response.credential;
+  $("login-status").textContent="Verifying your authorised account…";
+  try{
+    await api("/api/admin/categories");
+    $("login-screen").classList.add("hidden");
+    $("admin-app").classList.remove("hidden");
+    await Promise.all([loadCategories(),loadPublications()]);
+  }catch(error){
+    googleIdToken="";
+    $("login-status").textContent=error.message==="Unauthorised"?"This Google account is not authorised for the Editorial Desk.":"The secure publishing service is not connected yet. Please try again after setup.";
+  }
+};
 function showView(name){Object.entries(views).forEach(([key,el])=>el.classList.toggle("hidden",key!==name));document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",name==="library"));$("crumb").textContent=name==="editor"?"Publication editor":"Publications";window.scrollTo({top:0,behavior:"smooth"})}
 function resetEditor(){ $("publication-form").reset();$("publication-id").value="";$("editor-heading").textContent="New publication";$("status-pill").textContent="DRAFT";$("unpublish-button").hidden=true;currentStatus="draft";updateWordCount() }
 function openNew(){resetEditor();showView("editor")}
@@ -47,4 +79,10 @@ $("publication-form").addEventListener("submit",event=>{event.preventDefault();s
 $("publish-button").addEventListener("click",()=>savePublication("published"));
 $("unpublish-button").addEventListener("click",async()=>{const id=$("publication-id").value;if(!id)return;try{await api("/api/admin/publications/"+id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:"unpublished"})});notify("Publication unpublished.");await loadPublications();showView("library")}catch(error){notify(error.message,true)}});
 $("cancel-button").addEventListener("click",()=>showView("library"));
-loadCategories();loadPublications();
+$("signout-button").addEventListener("click",()=>{
+  googleIdToken="";
+  $("admin-app").classList.add("hidden");
+  $("login-screen").classList.remove("hidden");
+  $("login-status").textContent="You have signed out.";
+  if(window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+});
