@@ -4,10 +4,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Editorial Desk | THE WHY BEHIND US</title>
-<link rel="stylesheet" href="admin.css"><script src="admin.js" defer></script>
+<link rel="stylesheet" href="admin.css"><script src="https://accounts.google.com/gsi/client" async defer onload="onGoogleLibraryLoad()"></script><script src="admin.js" defer></script>
 </head>
 <body>
-<div class="shell">
+<section id="login-screen" class="login-screen">
+  <div class="login-card">
+    <a class="brand login-brand" href="../"><span class="brand-mark">W</span><span><strong>THE WHY BEHIND US</strong><small>EDITORIAL DESK</small></span></a>
+    <p class="eyebrow">PRIVATE WORKSPACE</p>
+    <h1>Sign in to continue.</h1>
+    <p class="login-copy">The Editorial Desk is reserved for the authorised editor.</p>
+    <div id="google-signin" class="google-signin"></div>
+    <p id="login-status" class="login-status" role="status">Preparing secure sign-in…</p>
+    <p class="login-footnote">Access is restricted to one approved Google account.</p>
+  </div>
+</section>
+<div id="admin-app" class="shell hidden">
 <aside class="sidebar">
 <a class="brand" href="./"><span class="brand-mark">W</span><span><strong>THE WHY BEHIND US</strong><small>EDITORIAL DESK</small></span></a>
 <div class="side-label">WORKSPACE</div>
@@ -16,7 +27,7 @@
 <div class="sidebar-bottom"><span class="status-dot"></span> Private workspace</div>
 </aside>
 <main class="main">
-<header class="topbar"><div><span class="eyebrow">THE WHY BEHIND US</span><span class="slash">/</span><span id="crumb">Publications</span></div><div class="editor-tag"><span class="avatar">E</span> Editor</div></header>
+<header class="topbar"><div><span class="eyebrow">THE WHY BEHIND US</span><span class="slash">/</span><span id="crumb">Publications</span></div><div class="editor-tag"><span class="avatar">E</span> Editor <button id="signout-button" class="signout-button" type="button">Sign out</button></div></header>
 <div id="notice" class="notice" role="status" hidden></div>
 <section class="view" id="library-view">
 <div class="page-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h1>Publications</h1><p class="subheading">Create, edit and manage the work you publish.</p></div><button class="primary" data-new>＋ New publication</button></div>
