@@ -26,6 +26,7 @@ window.onGoogleLibraryLoad = function(){
   status.textContent="Sign in with the one authorised Google account.";
 };
 window.handleGoogleCredential = async function(response){
+  if(!API_BASE){$("login-status").textContent="The secure publishing service has not been configured yet. No sign-in will be accepted until it is connected.";return}
   if(!response?.credential){$("login-status").textContent="Google did not return a valid sign-in. Please try again.";return}
   googleIdToken=response.credential;
   $("login-status").textContent="Verifying your authorised account…";
