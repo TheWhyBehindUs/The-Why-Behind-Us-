@@ -11,17 +11,7 @@
 */
 
 const papers = [
-  {
-    id: "paper-001",
-    title: "The Missing Prom",
-    label: "CASE 001",
-    category: "Essays",
-    topics: ["Culture", "Society", "Human Behavior"],
-    date: "June 2026",
-    readTime: "5 min read",
-    description: "Why did the traditional American-style prom never become a major coming-of-age ritual in India?",
-    file: "papers/paper-001.html"
-  }
+
 ];
 
 const papersGrid = document.getElementById("papers-grid");
