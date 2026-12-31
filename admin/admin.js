@@ -1,5 +1,5 @@
 // Public Google OAuth client ID and Worker origin are configured during guardian-managed setup.
-const API_BASE = String(window.TWBU_API_BASE || "").replace(/\\/$/, "");
+const API_BASE = String(window.TWBU_API_BASE || "").replace(/\/$/, "");
 const GOOGLE_CLIENT_ID = window.TWBU_GOOGLE_CLIENT_ID || "";
 let googleIdToken = "";
 const views={library:document.getElementById("library-view"),editor:document.getElementById("editor-view")};
@@ -19,7 +19,7 @@ async function api(path,options={}){
 }
 window.onGoogleLibraryLoad = function(){
   const status=$("login-status");
-  if(!GOOGLE_CLIENT_ID){status.textContent="Google sign-in is not configured yet. The dashboard setup is still in progress.";return}
+  if(!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes("REPLACE_WITH") || !API_BASE || API_BASE.includes("REPLACE_WITH")){status.textContent="Google sign-in and the secure publishing service are not configured yet. Setup is still pending.";return}
   if(!window.google?.accounts?.id){status.textContent="Google sign-in could not load. Please refresh this page.";return}
   google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleGoogleCredential,auto_select:false});
   google.accounts.id.renderButton($("google-signin"),{theme:"outline",size:"large",shape:"rectangular",text:"signin_with",width:260});
