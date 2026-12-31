@@ -54,10 +54,16 @@ async function verifyGoogleCredential(request, env) {
     const now = Math.floor(Date.now() / 1000);
     const validIssuer = claims.iss === "accounts.google.com" || claims.iss === "https://accounts.google.com";
 
-    if (header.alg !== "RS256" || !validIssuer || claims.aud !== env.GOOGLE_CLIENT_ID ||
-        claims.exp <= now || (claims.nbf && claims.nbf > now) ||
+    if (header.alg !== "RS256" || !header.kid || !validIssuer ||
+        claims.aud !== env.GOOGLE_CLIENT_ID ||
+        (claims.azp && claims.azp !== env.GOOGLE_CLIENT_ID) ||
+        typeof claims.exp !== "number" || claims.exp <= now ||
+        typeof claims.iat !== "number" || claims.iat > now + 60 ||
+        (claims.nbf !== undefined && (typeof claims.nbf !== "number" || claims.nbf > now)) ||
+        typeof claims.sub !== "string" || !claims.sub ||
         claims.email_verified !== true ||
-        claims.email?.toLowerCase() !== env.EDITOR_EMAIL.toLowerCase()) return false;
+        typeof claims.email !== "string" ||
+        claims.email.toLowerCase() !== env.EDITOR_EMAIL.toLowerCase()) return false;
 
     const jwks = await getGoogleJwks();
     const jwk = jwks.keys?.find(key => key.kid === header.kid && key.kty === "RSA");
@@ -78,10 +84,18 @@ async function requireEditor(request, env) {
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("origin");
-  const allowed = env.PUBLIC_SITE_ORIGIN;
-  const headers = { "access-control-allow-methods": "GET, POST, PATCH, OPTIONS", "access-control-allow-headers": "content-type, authorization" };
-  if (origin && allowed && origin === allowed) headers["access-control-allow-origin"] = allowed;
-  headers["vary"] = "Origin";
+  const configuredOrigins = [
+    env.PUBLIC_SITE_ORIGIN || "",
+    ...(env.ADMIN_ALLOWED_ORIGINS || "").split(",")
+  ].map(value => value.trim()).filter(Boolean);
+  const headers = {
+    "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+    "access-control-allow-headers": "content-type, authorization",
+    "vary": "Origin"
+  };
+  if (origin && configuredOrigins.includes(origin)) {
+    headers["access-control-allow-origin"] = origin;
+  }
   return headers;
 }
 
