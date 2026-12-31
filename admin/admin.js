@@ -88,3 +88,6 @@ $("signout-button").addEventListener("click",()=>{
   $("login-status").textContent="You have signed out.";
   if(window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
 });
+
+// Sidebar navigation: return to the publications library when selected.
+document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>showView(button.dataset.view)));
