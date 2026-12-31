@@ -42,7 +42,7 @@ window.handleGoogleCredential = async function(response){
 };
 if(window.google?.accounts?.id) window.onGoogleLibraryLoad();
 function showView(name){Object.entries(views).forEach(([key,el])=>el.classList.toggle("hidden",key!==name));document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",name==="library"));$("crumb").textContent=name==="editor"?"Publication editor":"Publications";window.scrollTo({top:0,behavior:"smooth"})}
-function resetEditor(){ $("publication-form").reset();$("publication-id").value="";$("editor-heading").textContent="New publication";$("status-pill").textContent="DRAFT";$("unpublish-button").hidden=true;currentStatus="draft";updateWordCount() }
+function resetEditor(){ $("publication-form").reset();document.querySelectorAll("#theme-options input").forEach(input=>input.checked=false);$("custom-themes").value="";$("publication-id").value="";$("editor-heading").textContent="New publication";$("status-pill").textContent="DRAFT";$("unpublish-button").hidden=true;currentStatus="draft";updateWordCount() }
 function openNew(){resetEditor();showView("editor")}
 function updateWordCount(){const words=$("body").value.trim();const count=words?words.split(/\s+/).length:0;$("word-count").textContent=count+" "+(count===1?"word":"words")}
 async function loadCategories(){try{const data=await api("/api/admin/categories");$("category").innerHTML='<option value="">Choose a category</option>'+data.categories.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.name)+'</option>').join("")}catch(error){$("category").innerHTML='<option value="">API not connected</option>';notify("The dashboard preview is ready. Connect the protected Worker API to load categories.",true)}}
@@ -61,7 +61,7 @@ async function deletePublication(id){
   }catch(error){notify(error.message,true)}
 }
 async function loadPublications(){try{const data=await api("/api/admin/publications");publications=data.publications||[];renderList()}catch(error){$("publication-list").innerHTML='<div class="empty-state"><div class="empty-icon">◌</div><h3>Publishing service not connected yet</h3><p>'+escapeHtml(error.message)+'. The visual dashboard can still be previewed; live data requires Cloudflare setup.</p></div>';notify("API connection pending: "+error.message,true)}}
-async function editPublication(id){const p=publications.find(item=>item.id===id);if(!p)return;resetEditor();$("publication-id").value=p.id;$("title").value=p.title;$("deck").value=p.deck||"";$("body").value=p.body||"";$("category").value=p.categoryId||"";currentStatus=p.status;$("status-pill").textContent=p.status.toUpperCase();$("editor-heading").textContent="Edit publication";$("unpublish-button").hidden=p.status!=="published";updateWordCount();showView("editor")}
+async function editPublication(id){const p=publications.find(item=>item.id===id);if(!p)return;resetEditor();$("publication-id").value=p.id;$("title").value=p.title;$("deck").value=p.deck||"";$("body").value=p.body||"";$("category").value=p.categoryId||"";const selectedThemes=Array.isArray(p.themes)?p.themes:[];document.querySelectorAll("#theme-options input").forEach(input=>input.checked=selectedThemes.includes(input.value));$("custom-themes").value=selectedThemes.filter(theme=>!["Culture and tradition","Psychology and Human behavior","Society and Stereotypes","Technology and Brands"].includes(theme)).join(", ");currentStatus=p.status;$("status-pill").textContent=p.status.toUpperCase();$("editor-heading").textContent="Edit publication";$("unpublish-button").hidden=p.status!=="published";updateWordCount();showView("editor")}
 async function savePublication(status){
   const title=$("title").value.trim();
   if(!title){notify("Please add a title first.",true);$("title").focus();return}
@@ -69,7 +69,10 @@ async function savePublication(status){
   const save=$("save-button"),publish=$("publish-button");
   save.disabled=publish.disabled=true;
   try{
-    const payload={title,deck:$("deck").value,body:$("body").value,categoryId:$("category").value};
+    const standardThemes=Array.from(document.querySelectorAll("#theme-options input:checked")).map(input=>input.value);
+    const customThemes=$("custom-themes").value.split(",").map(theme=>theme.trim()).filter(Boolean);
+    const themes=[...new Set([...standardThemes,...customThemes])].slice(0,12);
+    const payload={title,deck:$("deck").value,body:$("body").value,categoryId:$("category").value,themes};
     const id=$("publication-id").value;
     if(id){
       await api("/api/admin/publications/"+id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({...payload,status})});
