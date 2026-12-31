@@ -89,5 +89,13 @@ $("signout-button").addEventListener("click",()=>{
   if(window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
 });
 
-// Sidebar navigation: return to the publications library when selected.
-document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>showView(button.dataset.view)));
+// Sidebar navigation: always return to the publications library.
+const publicationsNav=document.querySelector('.sidebar [data-view="library"]');
+if(publicationsNav){
+  publicationsNav.addEventListener("click",event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    showView("library");
+    loadPublications();
+  });
+}
