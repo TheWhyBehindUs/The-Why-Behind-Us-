@@ -77,6 +77,15 @@ $("refresh").addEventListener("click",()=>loadPublications());
 $("body").addEventListener("input",updateWordCount);
 document.querySelectorAll("[data-wrap]").forEach(button=>button.addEventListener("click",()=>{const el=$("body"),a=el.selectionStart,b=el.selectionEnd,mark=button.dataset.wrap,selected=el.value.slice(a,b)||"text";el.setRangeText(mark+selected+mark,a,b,"select");el.focus();updateWordCount()}));
 document.querySelectorAll("[data-prefix]").forEach(button=>button.addEventListener("click",()=>{const el=$("body"),a=el.selectionStart,lineStart=el.value.lastIndexOf("\n",a-1)+1;el.setRangeText(button.dataset.prefix,lineStart,lineStart,"end");el.focus()}));
+$("insert-case-closing").addEventListener("click",()=>{
+  const el=$("body");
+  const template="\\n\\n[Write the case-specific concluding paragraph here.]\\n\\n| **CASE STATUS: SOLVED** |\\n|:---|\\n\\n**Do you agree with this verdict?** Share your thoughts in the comments, reply to this post, or send us a DM.\\n\\n**Next case?** Have a mystery or question you want us to investigate? Send it to THE WHY BEHIND US HQ through the link in our bio or by DM.\\n\\nUntil then, stay curious.\\n\\n[← Explore more papers]";
+  const addition=template.replace(/\\\\n/g,"\\n");
+  if(el.value.includes("CASE STATUS: SOLVED")){notify("A case closing template is already in this article.",true);return}
+  el.value=el.value.trimEnd()+addition;
+  el.focus();el.setSelectionRange(el.value.length,el.value.length);updateWordCount();
+  notify("Case closing template inserted. Replace the concluding-paragraph placeholder before publishing.");
+});
 $("publication-form").addEventListener("submit",event=>{event.preventDefault();savePublication("draft")});
 $("publish-button").addEventListener("click",()=>savePublication("published"));
 $("unpublish-button").addEventListener("click",async()=>{const id=$("publication-id").value;if(!id)return;try{await api("/api/admin/publications/"+id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:"unpublished"})});notify("Publication unpublished.");await loadPublications();showView("library")}catch(error){notify(error.message,true)}});
