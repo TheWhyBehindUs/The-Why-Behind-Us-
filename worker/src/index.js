@@ -22,9 +22,9 @@ function safePublication(row, includeBody = false) {
   return result;
 }
 
-async function getGoogleJwks() {
+async function getGoogleJwks(forceRefresh = false) {
   const now = Date.now();
-  if (jwksCache && jwksCacheUntil > now) return jwksCache;
+  if (!forceRefresh && jwksCache && jwksCacheUntil > now) return jwksCache;
   const response = await fetch("https://www.googleapis.com/oauth2/v3/certs", {
     headers: { accept: "application/json" }
   });
@@ -44,7 +44,7 @@ function decodeBase64Url(value) {
 async function verifyGoogleCredential(request, env) {
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!token || !env.GOOGLE_CLIENT_ID || !env.EDITOR_EMAIL) return false;
+  if (!token || token.length > 8192 || !env.GOOGLE_CLIENT_ID || !env.EDITOR_EMAIL) return false;
 
   try {
     const parts = token.split(".");
@@ -65,8 +65,13 @@ async function verifyGoogleCredential(request, env) {
         typeof claims.email !== "string" ||
         claims.email.toLowerCase() !== env.EDITOR_EMAIL.toLowerCase()) return false;
 
-    const jwks = await getGoogleJwks();
-    const jwk = jwks.keys?.find(key => key.kid === header.kid && key.kty === "RSA");
+    let jwks = await getGoogleJwks();
+    let jwk = jwks.keys?.find(key => key.kid === header.kid && key.kty === "RSA");
+    // Google can rotate signing keys before the short cache expires.
+    if (!jwk) {
+      jwks = await getGoogleJwks(true);
+      jwk = jwks.keys?.find(key => key.kid === header.kid && key.kty === "RSA");
+    }
     if (!jwk) return false;
     const publicKey = await crypto.subtle.importKey("jwk", jwk, {
       name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"
