@@ -54,6 +54,15 @@
 <aside class="settings-panel">
 <h2>Publication details</h2>
 <label class="field-label" for="category">CATEGORY</label><select id="category" required><option value="">Loading categories…</option></select>
+<label class="field-label themes-label">THEMES</label>
+<div id="theme-options" class="theme-options">
+<label><input type="checkbox" value="Culture and tradition"> Culture and tradition</label>
+<label><input type="checkbox" value="Psychology and Human behavior"> Psychology and Human behavior</label>
+<label><input type="checkbox" value="Society and Stereotypes"> Society and Stereotypes</label>
+<label><input type="checkbox" value="Technology and Brands"> Technology and Brands</label>
+</div>
+<label class="field-label" for="custom-themes">ADDITIONAL THEMES</label>
+<input id="custom-themes" class="custom-themes" placeholder="Add themes, separated by commas">
 <div class="note-card"><strong>Publishing workflow</strong><p>Save as a draft first. Publish when your article is ready for readers.</p></div>
 <input type="hidden" id="publication-id">
 <button class="primary full" type="submit" id="save-button">Save draft</button>
