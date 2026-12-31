@@ -12,8 +12,10 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
 [vars]
-# Exact public Pages origin, without a trailing slash.
+# Exact production Pages origin, without a trailing slash.
 PUBLIC_SITE_ORIGIN = "https://the-why-behind-us.pages.dev"
-# Set these as Worker vars during guardian-managed setup.
-# GOOGLE_CLIENT_ID = "your-google-oauth-web-client-id"
-# EDITOR_EMAIL = "the-authorised-editor-email"
+# Optional comma-separated exact origins for explicitly approved preview hosts.
+# Do not use wildcards. Add a preview origin only while testing that exact deployment.
+# ADMIN_ALLOWED_ORIGINS = "https://your-approved-preview.pages.dev"
+# Set GOOGLE_CLIENT_ID and EDITOR_EMAIL in the Worker settings during guardian-managed setup.
+# Do not commit the authorised email or account-specific values.
