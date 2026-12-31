@@ -18,7 +18,8 @@ Bindings:
 - `DB`: D1 database
 
 Settings:
-- `PUBLIC_SITE_ORIGIN`: exact public site origin, with no trailing slash
+- `PUBLIC_SITE_ORIGIN`: exact production Pages origin, with no trailing slash
+- `ADMIN_ALLOWED_ORIGINS` (optional): comma-separated exact preview origins; never use a wildcard
 - `GOOGLE_CLIENT_ID`: OAuth 2.0 Web application client ID
 - `EDITOR_EMAIL`: the one authorised Google account email
 
@@ -28,7 +29,7 @@ Keep account-specific values and credentials out of Git. Configure sensitive val
 
 Create a Google OAuth 2.0 Web application client in the guardian-managed Google Cloud project. Add the exact deployed Pages origin (for example, `https://the-why-behind-us.pages.dev`) as an authorised JavaScript origin. No redirect URI is needed for the Google Identity Services ID-token button flow.
 
-Set the same client ID in `admin/config.js` as `window.TWBU_GOOGLE_CLIENT_ID` and in the Worker as `GOOGLE_CLIENT_ID`. Set `window.TWBU_API_BASE` in `admin/config.js` to the deployed Worker origin. Set `EDITOR_EMAIL` in the Worker to the one authorised Google account.
+Set the same client ID in `admin/config.js` as `window.TWBU_GOOGLE_CLIENT_ID` and in the Worker as `GOOGLE_CLIENT_ID`. Set `window.TWBU_API_BASE` in `admin/config.js` to the deployed Worker origin. Set `EDITOR_EMAIL` in the Worker to the one authorised Google account. The dashboard refuses to initialise sign-in while either browser setting is blank or still contains its replacement placeholder.
 
 The browser sends Google's signed ID token as a bearer token. The Worker independently verifies its Google signature, issuer, audience, expiry, verified-email claim and exact email match on every `/api/admin/*` request. The token is held in page memory only and is not written to local storage. The public homepage has no login prompt; the sign-in screen exists only at `/admin/`.
 
@@ -48,3 +49,12 @@ PDF uploads are temporarily postponed; the first release supports web articles o
 ## Current limitations
 
 The dashboard UI now sends Google ID tokens to the protected admin endpoints. PDF uploads, live public-site rendering, PDF viewing/download, and deployment verification remain future steps. The editor currently uses a textarea with basic Markdown controls, not a full rich-text editor. Paper 001 and the existing public site files have not been changed.
+
+
+## CORS and preview testing
+
+The Worker only returns an `Access-Control-Allow-Origin` header for an exact origin match. Production uses `PUBLIC_SITE_ORIGIN`. If a branch preview needs to call the API, add that exact preview origin to `ADMIN_ALLOWED_ORIGINS` in Worker settings; do not use `*`. Preview URLs can change between deployments, so remove obsolete preview origins after testing.
+
+## Browser configuration file
+
+Create `admin/config.js` from `admin/config.example.js` (or copy its two assignments) and fill in the public Google OAuth client ID and deployed Worker origin. These two values are public browser configuration, not secrets. Never put the authorised editor email, service credentials, or tokens in this file.
