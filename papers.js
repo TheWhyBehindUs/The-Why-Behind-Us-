@@ -19,7 +19,7 @@ function createPaperCard(paper) {
   top.className = "paper-card-top";
   const label = document.createElement("span");
   label.className = "paper-label";
-  label.textContent = paper.category || "THE PAPERS";
+  label.textContent = "CASE " + String(paper.caseNumber || 1).padStart(3, "0");
   const readTime = document.createElement("span");
   readTime.className = "paper-read-time";
   readTime.textContent = Math.max(1, Math.ceil((paper.wordCount || 0) / 200)) + " min read";
@@ -31,13 +31,15 @@ function createPaperCard(paper) {
   description.textContent = paper.deck || "";
   const topics = document.createElement("div");
   topics.className = "paper-topics";
-  const chip = document.createElement("span");
-  chip.textContent = paper.category || "Publication";
-  topics.appendChild(chip);
+  (Array.isArray(paper.themes) ? paper.themes : []).forEach(theme => {
+    const chip = document.createElement("span");
+    chip.textContent = theme;
+    topics.appendChild(chip);
+  });
   const bottom = document.createElement("div");
   bottom.className = "paper-card-bottom";
   const meta = document.createElement("span");
-  meta.textContent = formatDate(paper.publishedAt);
+  meta.textContent = [paper.category || "Publication", formatDate(paper.publishedAt)].filter(Boolean).join(" · ");
   const read = document.createElement("span");
   read.className = "read-link";
   read.textContent = "Read paper ↗";
@@ -50,7 +52,7 @@ function renderPapers() {
   const query = (paperSearch?.value || "").trim().toLowerCase();
   const filtered = papers.filter(paper => {
     const matchesCategory = activePaperFilter === "All" || paper.category === activePaperFilter;
-    const searchable = [paper.title, paper.category, paper.deck].join(" ").toLowerCase();
+    const searchable = [paper.title, paper.category, paper.deck, ...(Array.isArray(paper.themes) ? paper.themes : [])].join(" ").toLowerCase();
     return matchesCategory && searchable.includes(query);
   });
   papersGrid.replaceChildren(...filtered.map(createPaperCard));
