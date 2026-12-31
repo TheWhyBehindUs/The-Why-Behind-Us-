@@ -18,6 +18,8 @@ function safePublication(row, includeBody = false) {
     categoryId: row.category_id, category: row.category_name, format: row.format, status: row.status,
     publishedAt: row.published_at, createdAt: row.created_at, updatedAt: row.updated_at,
     wordCount: String(row.body || "").trim() ? String(row.body).trim().split(/\s+/).length : 0,
+    themes: (() => { try { const value = JSON.parse(row.themes || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } })(),
+    caseNumber: row.case_number || null,
   };
   if (includeBody) result.body = row.body;
   return result;
@@ -139,6 +141,7 @@ async function handleAdmin(request, env, url) {
     const body = String(input.body || "");
     const categoryId = String(input.categoryId || "");
     const format = "article";
+    const themes = Array.isArray(input.themes) ? JSON.stringify([...new Set(input.themes.map(value => String(value).trim()).filter(Boolean))].slice(0, 12)) : "[]";
     if (!title || title.length > 180) return json({ error: "A title of 1–180 characters is required." }, 400);
     const category = await db.prepare("SELECT id FROM categories WHERE id = ?").bind(categoryId).first();
     if (!category) return json({ error: "Choose a valid category." }, 400);
@@ -150,8 +153,8 @@ async function handleAdmin(request, env, url) {
       slug = baseSlug + "-" + suffix++;
     }
     await db.prepare(
-      "INSERT INTO publications (id, slug, title, deck, body, category_id, format, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'draft')"
-    ).bind(id, slug, title, deck, body, categoryId, format).run();
+      "INSERT INTO publications (id, slug, title, deck, body, category_id, format, status, themes, case_number) VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?, (SELECT COALESCE(MAX(case_number), 0) + 1 FROM publications))"
+    ).bind(id, slug, title, deck, body, categoryId, format, themes).run();
     return json({ publication: safePublication(await getPublication(db, "id", id), true) }, 201);
   }
 
@@ -173,6 +176,7 @@ async function handleAdmin(request, env, url) {
     const categoryId = input.categoryId === undefined ? existing.category_id : String(input.categoryId);
     const format = input.format === undefined ? existing.format : (input.format === "pdf" ? "pdf" : "article");
     const status = input.status === undefined ? existing.status : String(input.status);
+    const themes = input.themes === undefined ? (existing.themes || "[]") : JSON.stringify([...new Set((Array.isArray(input.themes) ? input.themes : []).map(value => String(value).trim()).filter(Boolean))].slice(0, 12));
 
     if (!title || title.length > 180) return json({ error: "A title of 1–180 characters is required." }, 400);
     if (!["draft", "published", "unpublished"].includes(status)) return json({ error: "Invalid publication status." }, 400);
@@ -180,8 +184,8 @@ async function handleAdmin(request, env, url) {
     if (!category) return json({ error: "Choose a valid category." }, 400);
     const publishedAt = status === "published" ? (existing.published_at || new Date().toISOString()) : existing.published_at;
     await db.prepare(
-      "UPDATE publications SET title=?, deck=?, body=?, category_id=?, format='article', status=?, published_at=?, updated_at=datetime('now') WHERE id=?"
-    ).bind(title, deck, body, categoryId, status, publishedAt, existing.id).run();
+      "UPDATE publications SET title=?, deck=?, body=?, category_id=?, format='article', status=?, published_at=?, themes=?, updated_at=datetime('now') WHERE id=?"
+    ).bind(title, deck, body, categoryId, status, publishedAt, themes, existing.id).run();
     return json({ publication: safePublication(await getPublication(db, "id", existing.id), true) });
   }
 
