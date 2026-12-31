@@ -17,7 +17,7 @@ function safePublication(row, includeBody = false) {
     id: row.id, slug: row.slug, title: row.title, deck: row.deck,
     categoryId: row.category_id, category: row.category_name, format: row.format, status: row.status,
     publishedAt: row.published_at, createdAt: row.created_at, updatedAt: row.updated_at,
-    wordCount: String(row.body || "").trim() ? String(row.body).trim().split(/\\s+/).length : 0,
+    wordCount: String(row.body || "").trim() ? String(row.body).trim().split(/\s+/).length : 0,
   };
   if (includeBody) result.body = row.body;
   return result;
