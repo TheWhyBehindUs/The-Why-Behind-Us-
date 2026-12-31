@@ -106,3 +106,5 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 }
 @media(max-width:420px){.hero h1{font-size:2.45rem}.category-pills span{font-size:.7rem}.cta-card{grid-template-columns:1fr}.icon-circle{grid-row:auto;border-right:0;border-bottom:1px solid rgba(208,185,142,.5);padding:0 0 10px;width:42px}.cta-card p,.button{grid-column:1}.button{grid-row:auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}}
+
+.paper-card h3{margin-top:18px}.paper-topics{margin-top:14px}.paper-topics span{border-radius:999px;padding:5px 10px}.paper-card-bottom{gap:10px;flex-wrap:wrap}.paper-card-bottom>span:first-child{min-width:0}
