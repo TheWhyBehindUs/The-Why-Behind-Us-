@@ -94,7 +94,7 @@ function corsHeaders(request, env) {
     ...(env.ADMIN_ALLOWED_ORIGINS || "").split(",")
   ].map(value => value.trim()).filter(Boolean);
   const headers = {
-    "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+    "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "access-control-allow-headers": "content-type, authorization",
     "vary": "Origin"
   };
@@ -155,6 +155,13 @@ async function handleAdmin(request, env, url) {
   }
 
   const match = url.pathname.match(/^\/api\/admin\/publications\/([a-f0-9-]+)$/i);
+  if (match && request.method === "DELETE") {
+    const existing = await getPublication(db, "id", match[1]);
+    if (!existing) return json({ error: "Publication not found." }, 404);
+    await db.prepare("DELETE FROM publications WHERE id = ?").bind(existing.id).run();
+    return json({ deleted: true, id: existing.id });
+  }
+
   if (match && request.method === "PATCH") {
     const existing = await getPublication(db, "id", match[1]);
     if (!existing) return json({ error: "Publication not found." }, 404);
