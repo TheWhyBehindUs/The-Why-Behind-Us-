@@ -47,7 +47,19 @@ function openNew(){resetEditor();showView("editor")}
 function updateWordCount(){const words=$("body").value.trim();const count=words?words.split(/\s+/).length:0;$("word-count").textContent=count+" "+(count===1?"word":"words")}
 async function loadCategories(){try{const data=await api("/api/admin/categories");$("category").innerHTML='<option value="">Choose a category</option>'+data.categories.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.name)+'</option>').join("")}catch(error){$("category").innerHTML='<option value="">API not connected</option>';notify("The dashboard preview is ready. Connect the protected Worker API to load categories.",true)}}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function renderList(){ $("total-count").textContent=publications.length;$("draft-count").textContent=publications.filter(p=>p.status==="draft").length;$("published-count").textContent=publications.filter(p=>p.status==="published").length;const list=$("publication-list");if(!publications.length){list.innerHTML='<div class="empty-state"><div class="empty-icon">▤</div><h3>No publications yet</h3><p>Create your first draft to begin building the library.</p></div>';return}list.innerHTML=publications.map(p=>'<article class="publication-row"><div><h3>'+escapeHtml(p.title)+'</h3><div class="publication-meta">'+escapeHtml(p.category)+' · '+escapeHtml(p.format)+' · <span class="state-tag">'+escapeHtml(p.status)+'</span></div></div><div class="publication-actions"><button data-edit="'+escapeHtml(p.id)+'">Edit</button></div></article>').join("");list.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editPublication(b.dataset.edit)))}
+function renderList(){ $("total-count").textContent=publications.length;$("draft-count").textContent=publications.filter(p=>p.status==="draft").length;$("published-count").textContent=publications.filter(p=>p.status==="published").length;const list=$("publication-list");if(!publications.length){list.innerHTML='<div class="empty-state"><div class="empty-icon">▤</div><h3>No publications yet</h3><p>Create your first draft to begin building the library.</p></div>';return}list.innerHTML=publications.map(p=>'<article class="publication-row"><div><h3>'+escapeHtml(p.title)+'</h3><div class="publication-meta">'+escapeHtml(p.category)+' · '+escapeHtml(p.format)+' · <span class="state-tag">'+escapeHtml(p.status)+'</span></div></div><div class="publication-actions"><button type="button" data-edit="'+escapeHtml(p.id)+'">Edit</button><button type="button" data-delete="'+escapeHtml(p.id)+'" class="delete-button">Delete</button></div></article>').join("");list.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editPublication(b.dataset.edit)));list.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deletePublication(b.dataset.delete)))}
+async function deletePublication(id){
+  const publication=publications.find(item=>item.id===id);
+  if(!publication)return;
+  if(!window.confirm('Permanently delete "'+publication.title+'"? This cannot be undone.'))return;
+  try{
+    await api("/api/admin/publications/"+id,{method:"DELETE"});
+    if($("publication-id").value===id)resetEditor();
+    notify("Publication permanently deleted.");
+    await loadPublications();
+    showView("library");
+  }catch(error){notify(error.message,true)}
+}
 async function loadPublications(){try{const data=await api("/api/admin/publications");publications=data.publications||[];renderList()}catch(error){$("publication-list").innerHTML='<div class="empty-state"><div class="empty-icon">◌</div><h3>Publishing service not connected yet</h3><p>'+escapeHtml(error.message)+'. The visual dashboard can still be previewed; live data requires Cloudflare setup.</p></div>';notify("API connection pending: "+error.message,true)}}
 async function editPublication(id){const p=publications.find(item=>item.id===id);if(!p)return;resetEditor();$("publication-id").value=p.id;$("title").value=p.title;$("deck").value=p.deck||"";$("body").value=p.body||"";$("category").value=p.categoryId||"";currentStatus=p.status;$("status-pill").textContent=p.status.toUpperCase();$("editor-heading").textContent="Edit publication";$("unpublish-button").hidden=p.status!=="published";updateWordCount();showView("editor")}
 async function savePublication(status){
@@ -79,10 +91,21 @@ document.querySelectorAll("[data-wrap]").forEach(button=>button.addEventListener
 document.querySelectorAll("[data-prefix]").forEach(button=>button.addEventListener("click",()=>{const el=$("body"),a=el.selectionStart,lineStart=el.value.lastIndexOf("\n",a-1)+1;el.setRangeText(button.dataset.prefix,lineStart,lineStart,"end");el.focus()}));
 $("insert-case-closing").addEventListener("click",()=>{
   const el=$("body");
-  const template="\\n\\n[Write the case-specific concluding paragraph here.]\\n\\n| **CASE STATUS: SOLVED** |\\n|:---|\\n\\n**Do you agree with this verdict?** Share your thoughts in the comments, reply to this post, or send us a DM.\\n\\n**Next case?** Have a mystery or question you want us to investigate? Send it to THE WHY BEHIND US HQ through the link in our bio or by DM.\\n\\nUntil then, stay curious.\\n\\n[← Explore more papers]";
-  const addition=template.replace(/\\\\n/g,"\\n");
+  const template = `
+
+[Write the case-specific concluding paragraph here.]
+
+**CASE STATUS: SOLVED**
+
+**Do you agree with this verdict?** Share your thoughts in the comments, reply to this post, or send us a DM.
+
+**Next case?** Have a mystery or question you want us to investigate? Send it to THE WHY BEHIND US HQ through the link in our bio or by DM.
+
+Until then, stay curious.
+
+[← Explore more papers]`;
   if(el.value.includes("CASE STATUS: SOLVED")){notify("A case closing template is already in this article.",true);return}
-  el.value=el.value.trimEnd()+addition;
+  el.value=el.value.trimEnd()+template;
   el.focus();el.setSelectionRange(el.value.length,el.value.length);updateWordCount();
   notify("Case closing template inserted. Replace the concluding-paragraph placeholder before publishing.");
 });
